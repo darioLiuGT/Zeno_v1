@@ -1,0 +1,8 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+
+zeno_app/__pycache__/
+zeno_app/uploads/*
+!zeno_app/uploads/.gitkeep
