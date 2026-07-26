@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zeno UI Result</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="page-shell">
+    <main class="layout">
+        <section class="hero-card result-hero">
+            <p class="eyebrow">Bridge Preview</p>
+            <h1>Your UI handoff is working.</h1>
+            <p class="hero-copy">
+                This page shows exactly what your interface sends to the future agent and what shape comes back to render.
+            </p>
+            <a class="secondary-link" href="{{ url_for('home') }}">Back to the form</a>
+        </section>
+
+        <section class="panel-grid results-grid">
+            <section class="panel">
+                <div class="panel-header">
+                    <p class="eyebrow">Request</p>
+                    <h2>Submission summary</h2>
+                </div>
+
+                <dl class="summary-grid">
+                    <div>
+                        <dt>File</dt>
+                        <dd>{{ prompt_request.uploaded_file.filename }}</dd>
+                    </div>
+                    <div>
+                        <dt>Type</dt>
+                        <dd>{{ prompt_request.uploaded_file.content_type }}</dd>
+                    </div>
+                    <div>
+                        <dt>Output mode</dt>
+                        <dd>{{ prompt_request.output_mode }}</dd>
+                    </div>
+                    <div>
+                        <dt>Bridge</dt>
+                        <dd>{{ result.bridge_label }}</dd>
+                    </div>
+                </dl>
+
+                <h3 class="subheading">Prompt</h3>
+                <pre class="code-block">{{ prompt_request.prompt_text }}</pre>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <p class="eyebrow">Preview</p>
+                    <h2>Rendered output</h2>
+                </div>
+
+                <div class="preview-frame">
+                    {{ result.preview_html | safe }}
+                </div>
+
+                <p class="status-pill">{{ result.status }}</p>
+                <p class="bridge-note">{{ result.note }}</p>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <p class="eyebrow">Raw output</p>
+                    <h2>What the UI receives back</h2>
+                </div>
+
+                <pre class="code-block">{{ result.raw_output }}</pre>
+            </section>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <p class="eyebrow">Agent contract</p>
+                    <h2>Payload for your teammate</h2>
+                </div>
+
+                <pre class="code-block">{{ payload_json }}</pre>
+            </section>
+        </section>
+    </main>
+</body>
+</html>

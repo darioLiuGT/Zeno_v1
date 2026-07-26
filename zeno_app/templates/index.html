@@ -2,23 +2,254 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Zeno</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zeno UI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 </head>
-<body>
-    <h1>Zeno Interface</h1>
+<body class="page-shell">
+    <main class="studio-shell">
+        <header class="brand-bar" aria-label="Zeno">
+            <div class="brand-mark">
+                <span class="brand-dot"></span>
+                <span class="brand-text">Zeno</span>
+            </div>
+        </header>
 
-    <form>
-        <div>
-            <label for="source_file">Upload file:</label>
-            <input type="file" id="source_file" name="source_file">
-        </div>
+        {% if error_message %}
+            <div class="alert">{{ error_message }}</div>
+        {% endif %}
 
-        <div>
-            <label for="max_loops">Number of loops:</label>
-            <input type="number" id="max_loops" name="max_loops" min="1" value="1">
-        </div>
+        <form class="studio-form" method="post" enctype="multipart/form-data">
+            <section class="workspace-grid">
+                <section class="surface-card upload-surface">
+                    <div class="card-head">
+                        <p class="eyebrow">Step 1</p>
+                        <h2>Upload the source deck</h2>
+                    </div>
 
-        <button type="submit">Run Zeno</button>
-    </form>
+                    <label class="dropzone" for="source_file">
+                        <input type="file" id="source_file" name="source_file" accept=".ppt,.pptx,.pdf" hidden>
+                        <span class="dropzone-icon">+</span>
+                        <span class="dropzone-title">Drop in a presentation or click to browse</span>
+                        <span class="dropzone-hint">Supports PPT, PPTX, and PDF. Use this pane as the entry point for your whole pipeline.</span>
+                        <span class="dropzone-file" id="selected_file_name">No file selected yet</span>
+                    </label>
+
+                    <div class="mode-strip">
+                        <span class="mode-label">Output target</span>
+                        <div class="mode-options" role="radiogroup" aria-label="Output target">
+                            <label class="mode-pill {% if form_data.get('output_mode', 'html') == 'html' %}is-active{% endif %}">
+                                <input type="radio" name="output_mode" value="html" {% if form_data.get('output_mode', 'html') == 'html' %}checked{% endif %}>
+                                <span>HTML preview</span>
+                            </label>
+                            <label class="mode-pill {% if form_data.get('output_mode') == 'alt_text' %}is-active{% endif %}">
+                                <input type="radio" name="output_mode" value="alt_text" {% if form_data.get('output_mode') == 'alt_text' %}checked{% endif %}>
+                                <span>Alt text only</span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="surface-card orchestration-surface">
+                    <div class="card-head">
+                        <p class="eyebrow">Step 2</p>
+                        <h2>Compose the agent ensemble</h2>
+                    </div>
+
+                    <div class="agent-matrix">
+                        <div class="matrix-head">Agent</div>
+                        <div class="matrix-head">Shots</div>
+
+                        {% for agent in agent_options %}
+                            {% set is_selected = agent.key in form_data.get('selected_agents', []) %}
+                            <label class="agent-card" data-agent-card for="use_{{ agent.key }}">
+                                <span class="agent-toggle">
+                                    <input
+                                        type="checkbox"
+                                        id="use_{{ agent.key }}"
+                                        name="use_{{ agent.key }}"
+                                        data-agent-checkbox
+                                        data-agent-name="{{ agent.key }}"
+                                        {% if is_selected %}checked{% endif %}
+                                    >
+                                    <span class="agent-dot"></span>
+                                    <span class="agent-name">{{ agent.label }}</span>
+                                </span>
+                            </label>
+                            <input
+                                class="shots-input"
+                                type="number"
+                                id="shots_{{ agent.key }}"
+                                name="shots_{{ agent.key }}"
+                                min="1"
+                                value="{{ request.form.get('shots_' ~ agent.key, '1') if request.method == 'POST' else '1' }}"
+                                data-shots-input
+                                data-agent-name="{{ agent.key }}"
+                                {% if not is_selected %}disabled{% endif %}
+                            >
+                        {% endfor %}
+                    </div>
+
+                    <div class="gate-block">
+                        <div class="gate-copy">
+                            <label class="gate-label" for="gate_agent">Final integration gate</label>
+                            <p class="gate-explain">
+                                When more than one agent participates, choose the model that will synthesize everyone’s strongest ideas into the final alt text.
+                            </p>
+                        </div>
+                        <select class="gate-select" id="gate_agent" name="gate_agent"></select>
+                        <span class="selection-note" id="selection_note"></span>
+                    </div>
+                </section>
+            </section>
+
+            <section class="prompt-and-action">
+                <section class="surface-card prompt-surface">
+                    <div class="card-head">
+                        <p class="eyebrow">Step 3</p>
+                        <h2>Paste the shared prompt</h2>
+                    </div>
+                    <textarea
+                        class="prompt-area"
+                        id="prompt_text"
+                        name="prompt_text"
+                        placeholder="Example: Generate alt text for each slide with emphasis on technical relationships, pedagogical usefulness, and accessibility tradeoffs."
+                    >{{ form_data.get('prompt_text', '') }}</textarea>
+                </section>
+
+                <aside class="surface-card process-surface">
+                    <div class="card-head">
+                        <p class="eyebrow">Step 4</p>
+                        <h2>Run the orchestration</h2>
+                    </div>
+                    <p class="process-copy">
+                        Right now this submits to a mock bridge. Later, your teammate can replace that single handoff with the real multi-agent runner and keep the same UI contract.
+                    </p>
+                    <button class="confirm-button" type="submit">Confirm and process</button>
+                </aside>
+            </section>
+
+            <section class="surface-card preview-surface">
+                <div class="card-head">
+                    <p class="eyebrow">Preview</p>
+                    <h2>What the user will get next</h2>
+                </div>
+
+                <div class="preview-surface-grid">
+                    <div class="preview-stage">
+                        <div class="preview-placeholder">
+                            <div class="preview-browser-chrome">
+                                <span></span><span></span><span></span>
+                            </div>
+                            <div class="preview-browser-body">
+                                <div class="preview-browser-card"></div>
+                                <div class="preview-browser-card short"></div>
+                                <div class="preview-browser-card long"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="preview-copy">
+                        <h3>Preview and Download</h3>
+                        <p>
+                            After submit, your Flask route still goes to the results page. Once the real agent is connected, this same area can preview merged alt text or HTML output.
+                        </p>
+                        <div class="download-row">
+                            <button class="download-button" type="button" disabled>Download</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </form>
+    </main>
+
+    <script>
+        const checkboxNodes = document.querySelectorAll("[data-agent-checkbox]");
+        const shotsNodes = document.querySelectorAll("[data-shots-input]");
+        const gateSelect = document.getElementById("gate_agent");
+        const selectionNote = document.getElementById("selection_note");
+        const fileInput = document.getElementById("source_file");
+        const fileNameLabel = document.getElementById("selected_file_name");
+        const modePills = document.querySelectorAll(".mode-pill");
+
+        function syncModePills() {
+            modePills.forEach((pill) => {
+                const radio = pill.querySelector("input[type='radio']");
+                pill.classList.toggle("is-active", radio.checked);
+            });
+        }
+
+        function updateAgentControls() {
+            const selectedAgents = [];
+
+            checkboxNodes.forEach((checkbox) => {
+                const agentName = checkbox.dataset.agentName;
+                const agentCard = checkbox.closest("[data-agent-card]");
+                const shotsInput = document.querySelector(`[data-shots-input][data-agent-name="${agentName}"]`);
+
+                if (shotsInput) {
+                    shotsInput.disabled = !checkbox.checked;
+                }
+
+                if (agentCard) {
+                    agentCard.classList.toggle("is-selected", checkbox.checked);
+                }
+
+                if (checkbox.checked) {
+                    selectedAgents.push({
+                        value: agentName,
+                        label: checkbox.closest("label").innerText.trim(),
+                    });
+                }
+            });
+
+            gateSelect.innerHTML = "";
+
+            if (selectedAgents.length < 2) {
+                gateSelect.disabled = true;
+                gateSelect.innerHTML = "<option value=''>Select at least 2 agents</option>";
+                selectionNote.textContent = "Choose 2 or more agents to unlock the final integration model.";
+                return;
+            }
+
+            gateSelect.disabled = false;
+            gateSelect.innerHTML = "<option value=''>Select the gate model</option>";
+            const currentGate = "{{ form_data.get('gate_agent', '') }}";
+
+            selectedAgents.forEach((agent) => {
+                const option = document.createElement("option");
+                option.value = agent.value;
+                option.textContent = agent.label;
+                if (currentGate === agent.value) {
+                    option.selected = true;
+                }
+                gateSelect.appendChild(option);
+            });
+
+            selectionNote.textContent = "Gate must be one of the selected agents in this UI version.";
+        }
+
+        checkboxNodes.forEach((checkbox) => {
+            checkbox.addEventListener("change", updateAgentControls);
+        });
+
+        if (fileInput) {
+            fileInput.addEventListener("change", () => {
+                if (fileInput.files.length > 0) {
+                    fileNameLabel.textContent = fileInput.files[0].name;
+                } else {
+                    fileNameLabel.textContent = "No file selected yet";
+                }
+            });
+        }
+
+        modePills.forEach((pill) => {
+            const radio = pill.querySelector("input[type='radio']");
+            radio.addEventListener("change", syncModePills);
+        });
+
+        updateAgentControls();
+        syncModePills();
+    </script>
 </body>
 </html>

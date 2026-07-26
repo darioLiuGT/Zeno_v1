@@ -1,52 +1,39 @@
 class UploadedFile:
-    def __init__(self, filename, file_path):
+    def __init__(self, filename, file_path, content_type):
         self.filename = filename
         self.file_path = file_path
-        
+        self.content_type = content_type
 
-class ZenoConfig: ## 此次运行的装置 （最多次数）
-    def __init__(self, max_loop):
-        self.max_loop = max_loop
-        
-class LoopResult:
-    def __init__(self, loop_numbers, draft_alt, critic, revised_alt):
-        self.num_loop = loop_numbers
-        self.draft_alt = draft_alt
-        self.critic = critic
-        self.revised_alt = revised_alt
 
-class ZenoSession: ##一整次 运行 应该保存多次之前的file 和 output
-    def __init__(self, uploaded_file, config):
+class PromptRequest:
+    def __init__(
+        self,
+        uploaded_file,
+        prompt_text,
+        output_mode,
+        selected_agents,
+        gate_agent,
+    ):
         self.uploaded_file = uploaded_file
-        self.config = config
-        self.loop_results = []
-        self.final_html = ""
-    
-    def add_loop_result(self, loop_result):
-        self.loop_results.append(loop_result)
-    
-    def set_final_html(self, html):
-        self.final_html = html
-        
-     
-uploded_file = UploadedFile("test.png", "/uploads/test.png")
-
-config = ZenoConfig(3)
-
-session = ZenoSession(uploded_file,config)
-
-session.set_final_html("hi")
-print(session.set_final_html)
+        self.prompt_text = prompt_text
+        self.output_mode = output_mode
+        self.selected_agents = selected_agents
+        self.gate_agent = gate_agent
 
 
-loop1 = LoopResult(
-    1, 
-    "hi",
-    "too vague",
-    "revise alt text"
-)
-
-session.add_loop_result(loop1)
-print(session.loop_results)
-print(len(session.loop_results))
-            
+class AgentResult:
+    def __init__(
+        self,
+        status,
+        raw_output,
+        preview_html,
+        integration_payload,
+        bridge_label,
+        note,
+    ):
+        self.status = status
+        self.raw_output = raw_output
+        self.preview_html = preview_html
+        self.integration_payload = integration_payload
+        self.bridge_label = bridge_label
+        self.note = note
